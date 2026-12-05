@@ -4,13 +4,17 @@
   const canvas = el("field"), ctx = canvas.getContext("2d");
   const sky = document.querySelector(".sky");
   const quote = "从此，你将与历史上众多灿若星辰的名字一起，共享“浙大人”这个无上荣光的称号！";
-  const phases = ["夜幕待机","书写准备","光迹书写","等待确认","汇入夜幕","夜空漫游","追踪流星","流星消隐","记忆展开","标语幕间","渐隐回归"];
-  const hints = ["移动鼠标，按住左键，写下你的名字。","按住左键开始书写。","松开左键结束书写。","可继续添写，或确认留名。","","长按空白夜空继续书写，按住流星可重温记忆。","","","","",""];
+  const photoChoice = 11;
+  const writingHint = "留下你的签名或留言";
+  const phases = ["夜幕待机","书写准备","光迹书写","等待确认","汇入夜幕","夜空漫游","追踪流星","流星消隐","记忆展开","标语幕间","渐隐回归","照片留念"];
+  const hints = [writingHint,writingHint,writingHint,"可继续添写，或确认留名。","","长按空白夜空继续书写，按住流星可重温记忆。","","","","","",""];
   const colors = ["183,197,224","195,177,222","214,190,147","167,205,214","206,182,216","221,197,153"];
   const holdDuration = 450;
   const travelPeriod = 68000;
   const skyWidth = 1.28;
   const dropPerWidth = .22;
+  const meteorScale = 1.28;
+  const tailLength = index => Math.min(w,1450)*(.064+(index%3)*.012);
   let hold = null;
   const slots = [[.20,.34],[.77,.23],[.84,.56],[.30,.68],[.12,.54],[.62,.34],[.53,.70],[.39,.19]];
   const seeds = [
@@ -46,7 +50,14 @@
       el("memory").style.opacity="0";el("motto").replaceChildren();
     }
     if(next===8){
-      const photo=el("memory").querySelector("img");photo.hidden=false;photo.src=selected.photo;
+      const memory=el("memory"), photo=memory.querySelector("img");
+      memory.classList.toggle("signature-only",!selected.photo);
+      if(selected.photo){
+        photo.hidden=false;
+        photo.alt=selected.photo.startsWith("blob:") ? "这颗流星的留念照片" : "夜色中的校园建筑，预览示意照片";
+        photo.src=selected.photo;
+      }
+      else{photo.hidden=true;photo.removeAttribute("src");}
       el("memory").style.opacity="1";
     }
     if(next===4){
@@ -78,10 +89,21 @@
   function commit(t){
     if(state!==3)return;
     if(!validInk(strokes)){rewrite(t);el("hint").textContent="笔迹未能读取，请重新书写。";return;}
+    if(auto){launch(t,"assets/campus.webp");return;}
+    showState(photoChoice,t);
+    chooseMemorialPhoto(photo=>{
+      if(state===photoChoice)launch(performance.now(),photo);
+    });
+  }
+  function launch(t,photo){
     const free=slots.findIndex((_,i)=>!stars.some(s=>s.slot===i));
     let slot=free;
-    if(slot<0){const index=stars.findIndex(s=>s.read);slot=stars.splice(Math.max(0,index),1)[0].slot;}
-    newStar={slot,strokes,launchTime:t+2900,photo:"assets/campus.webp",read:false};
+    if(slot<0){
+      const index=stars.findIndex(s=>s.read), removed=stars.splice(Math.max(0,index),1)[0];
+      slot=removed.slot;
+      if(removed.photo?.startsWith("blob:"))URL.revokeObjectURL(removed.photo);
+    }
+    newStar={slot,strokes,launchTime:t+2900,photo,read:false};
     stars.push(newStar);
     center=bounds(strokes);activity=t;showState(4,t);
   }
@@ -92,10 +114,13 @@
     pressed=false;showState(7,t);
   }
   function starAt(point,t){
-    let nearest=null,distance=w*.039;
+    let nearest=null,distance=Math.max(36,w*.052);
+    const angle=-Math.atan2(dropPerWidth*h,w),ux=Math.cos(angle),uy=Math.sin(angle);
     for(const star of stars){
       if(star.read)continue;
-      const p=position(star,t),d=Math.hypot((p.x-point.x)*w,(p.y-point.y)*h);
+      const p=position(star,t),dx=(point.x-p.x)*w,dy=(point.y-p.y)*h;
+      const along=clamp(dx*ux+dy*uy,0,tailLength(star.slot)*meteorScale);
+      const d=Math.hypot(dx-along*ux,dy-along*uy);
       if(d<=distance){nearest=star;distance=d;}
     }
     return nearest;
@@ -107,10 +132,10 @@
     hitMs=target?Math.max(0,t-hitSince):0;
     if(hitMs>=300)finishHit(target,t);
   }
-  const inside=p=>p.x>=.05&&p.x<=.95&&p.y>=.13&&p.y<=.855;
+  const inside=p=>p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1;
   function clipSegment(a,b){
     const dx=b.x-a.x,dy=b.y-a.y;let lo=0,hi=1;
-    for(const [p,q] of [[-dx,a.x-.05],[dx,.95-a.x],[-dy,a.y-.13],[dy,.855-a.y]]){
+    for(const [p,q] of [[-dx,a.x],[dx,1-a.x],[-dy,a.y],[dy,1-a.y]]){
       if(p===0){if(q<0)return null;continue;}
       if(p<0)lo=Math.max(lo,q/p);else hi=Math.min(hi,q/p);
       if(lo>hi)return null;
@@ -132,11 +157,11 @@
     if(!Number.isFinite(time))return;
     if(!valid({x,y})){if(state>=1&&state<=3){pressed=false;rewrite(time);el("hint").textContent="笔迹异常，请重新书写。";}return;}
     const previous=tip,was=pressed;tip={x,y};pressed=!!on;activity=time;
-    if(auto||state===7||state===8||state===10||state===4)return;
+    if(auto||state===7||state===8||state===10||state===4||state===photoChoice)return;
     if(state===5||state===9){
       if(!pressed){hold=null;return;}
       if(!was){
-        if(state===5&&newStar&&starAt(tip,time)){beginTracking(time);track(time);}
+        if(state===5&&starAt(tip,time)){beginTracking(time);track(time);}
         else if(inside(tip))hold={...tip,since:time};
       }else if(hold&&Math.hypot((x-hold.x)*w,(y-hold.y)*h)>15)hold=null;
       return;
@@ -159,6 +184,7 @@
     engaged=true;auto=true;activity=t;resetInk();demoPoints=makeSample(0);showState(1,t);
   }
   function update(t){
+    if(state===photoChoice)return;
     const dt=t-entered;
     if(hold&&pressed&&(state===5||state===9)&&t-hold.since>=holdDuration){
       hold=null;resetInk();auto=false;activity=t;engaged=true;
@@ -189,7 +215,8 @@
     const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba('+color+','+alpha+')');g.addColorStop(.22,'rgba('+color+','+alpha*.42+')');g.addColorStop(1,'rgba('+color+',0)');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);
   }
   function meteor(p,color,index,alpha,tail=1,lit=false){
-    const x=p.x*w,y=p.y*h,len=Math.min(w,1450)*(.064+(index%3)*.012)*tail;
+    ctx.save();ctx.translate(p.x*w,p.y*h);ctx.scale(meteorScale,meteorScale);
+    const x=0,y=0,len=tailLength(index)*tail;
     const angle=-Math.atan2(dropPerWidth*h,w),dx=Math.cos(angle)*len,dy=Math.sin(angle)*len;
     ctx.save();ctx.globalAlpha=alpha;ctx.translate(x,y);ctx.rotate(angle);
     const grad=ctx.createLinearGradient(0,0,Math.max(1,len),0);grad.addColorStop(0,'rgba('+color+',.90)');grad.addColorStop(.38,'rgba('+color+',.37)');grad.addColorStop(1,'rgba('+color+',0)');
@@ -198,7 +225,7 @@
     ctx.fillStyle='rgb('+color+')';ctx.beginPath();ctx.arc(x,y,lit?2.7:1.9,0,Math.PI*2);ctx.fill();
     ctx.strokeStyle='rgba('+color+',.35)';ctx.lineWidth=.65;ctx.beginPath();ctx.moveTo(x-5,y);ctx.lineTo(x+5,y);ctx.moveTo(x,y-5);ctx.lineTo(x,y+5);ctx.stroke();
     for(let i=1;i<9;i++){const f=i/10;ctx.fillStyle='rgba('+color+','+(1-f)*.45+')';ctx.fillRect(x+dx*f+Math.sin(i*4+index)*3,y+dy*f+Math.cos(i*3+index)*2,1,1);}
-    ctx.restore();
+    ctx.restore();ctx.restore();
   }
   function ink(lines,transform,progress=1,alpha=1){
     const total=lines.reduce((n,l)=>n+l.length,0);let remaining=Math.ceil(total*progress);
@@ -232,7 +259,8 @@
       const progress=state===8?clamp(dt/2100,0,1):1;
       const reveal=ease(progress),alpha=state===8?1:fadeBase*(1-clamp(dt/1750,0,1));
       const scale=Math.min(.29/box.dx,.24/box.dy);
-      ink(selected.strokes,p=>({x:mix(origin.x,.36,reveal)+(p.x-box.x)*scale*reveal,y:mix(origin.y,.43,reveal)+(p.y-box.y)*scale*reveal}),progress,alpha);
+      const signatureX=selected.photo ? .36 : .5;
+      ink(selected.strokes,p=>({x:mix(origin.x,signatureX,reveal)+(p.x-box.x)*scale*reveal,y:mix(origin.y,.43,reveal)+(p.y-box.y)*scale*reveal}),progress,alpha);
     }
     if(tip&&[1,2,3,5,6].includes(state)&&(!auto||state===6)){
       halo(tip.x*w,tip.y*h,12,colors[2],.42);ctx.fillStyle="#d5c6a4";ctx.beginPath();ctx.arc(tip.x*w,tip.y*h,1.6,0,6.29);ctx.fill();
@@ -256,7 +284,7 @@
   canvas.addEventListener("pointercancel",interrupt);canvas.addEventListener("pointerleave",()=>{if(activePointer===null)tip=null;});
   window.addEventListener("blur",interrupt);
   document.addEventListener("keydown",e=>{
-    if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+    if(state===photoChoice||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
     const t=performance.now();
     if(e.code==="Space"){if(e.target.tagName==="BUTTON"&&e.target.matches(":focus-visible"))return;e.preventDefault();if(state===3)commit(t);else preview(t);}
     if(e.code==="KeyR"&&state>=1&&state<=3){auto=false;rewrite(t);}
