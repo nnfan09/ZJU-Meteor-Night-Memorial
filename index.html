@@ -1,26 +1,291 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080e1b"><title>浙大流星之夜纪念 · 落笔成星</title><link rel="stylesheet" href="style.css"></head>
-<body><main id="night" data-state="0">
-<div class="sky" aria-hidden="true"></div><canvas id="field" aria-label="夜光签名画布，按住并拖动以书写"></canvas>
-<svg width="0" height="0" class="defs" aria-hidden="true"><defs>
-<symbol id="star" viewBox="0 0 32 32"><path d="M16 0C17 12 20 15 31 16C20 17 17 20 16 32C15 20 12 17 1 16C12 15 15 12 16 0Z" fill="currentColor"/></symbol>
-<symbol id="brand" viewBox="0 0 44 44"><g fill="none" stroke="currentColor" stroke-width="1.4"><path d="M7 29a16 16 0 0 1 25-18M37 16a16 16 0 0 1-23 21"/><ellipse cx="22" cy="23" rx="22" ry="6" transform="rotate(-37 22 23)"/><path d="M25 10l1.5 5.5L32 17l-5.5 1.5L25 24l-1.6-5.5L18 17l5.4-1.5Z" fill="currentColor" stroke="none"/></g></symbol>
-<symbol id="pen" viewBox="0 0 24 24"><path d="M4 21l5-5m-3.4 2.2C7 12 8.3 8.8 13 5.8 16.4 3.6 20.5 3 21 3c-.5 2.9-2.1 6.1-4.4 8.9l-3.8.5 1.6 1.6c-2.2 2.3-4.6 3.6-8.8 4.2Zm2.1-2L17 7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-<symbol id="screen" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
-<symbol id="wave" viewBox="0 0 24 24"><path d="M2 12h1m3-3v6m4-9v12m4-10v8m4-6v4m3-2h1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
-</defs></svg>
-<header><div class="brand"><svg class="brand-mark"><use href="#brand"/></svg><div><div class="brand-cn">浙大流星之夜纪念</div><div class="brand-en" lang="en">ZJU ✦ Meteor Night Memorial</div></div></div><div class="tools"><span class="mode"><i></i>鼠标预览</span><span class="divider"></span><button id="fullscreen" title="进入全屏" aria-label="进入全屏"><svg><use href="#screen"/></svg></button></div></header>
-<section id="welcome" class="welcome"><div class="ornament" aria-hidden="true"><i></i><svg><use href="#star"/></svg><i></i></div><h1>落笔成星</h1><p>写下你的名字，让它化作夜空中的一颗流星。</p><button class="primary" id="begin"><svg><use href="#pen"/></svg>开始书写</button><button class="demo" id="demo"><span class="play"></span>预览完整流程</button></section>
-<div id="memory" aria-hidden="true"><div class="ribbon"></div><div class="photo"><img src="assets/campus.webp" alt="夜色中的校园建筑，预览示意照片"></div></div>
-<p id="motto" aria-live="off"></p>
-<div class="guidance" aria-live="polite"><div id="hint">留下你的签名或留言</div><div id="actions" hidden><button id="confirm">空格确认</button><span>·</span><button id="rewrite">R 重写</button></div></div>
-<dialog id="photo-choice" aria-labelledby="photo-title" class="photo-card">
-  <h2 id="photo-title" tabindex="-1" autofocus>为这颗流星留张照片</h2>
-  <p>手机连接同一局域网，扫码拍照或从相册上传。<br>下次触碰这颗流星时，照片会随签名一起出现。</p>
-  <a id="photo-link" hidden target="_blank" rel="noopener" aria-label="打开这颗流星的上传页"><img id="qr" alt="本次签名的照片上传二维码"></a>
-  <p id="link-status" role="status"></p>
-  <button id="retry-link" hidden>重新生成二维码</button>
-  <button id="skip-photo" class="choice-button">仅用签名完成留念</button>
-</dialog>
-<footer><span class="status"><svg><use href="#wave"/></svg><span id="phase">夜幕待机</span></span><button id="debug-toggle" aria-pressed="false"><kbd>D</kbd>调试信息</button></footer><output id="debug" hidden></output>
-</main><script src="photo-link.js"></script><script src="wall.js"></script></body></html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#07090d">
+  <meta name="description" content="浙大灿若星辰塔 · 一座只为你点亮的星辰之塔">
+  <title>灿若星辰塔 · A Universe of Stars</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage" data-mode="explore">
+  <canvas id="universe" tabindex="0" aria-label="浙大灿若星辰塔 3D 交互画布，可拖动旋转或滚轮缩放"></canvas>
+  <canvas id="overlay" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <svg width="0" height="0" class="defs" aria-hidden="true"><defs>
+    <symbol id="ico-tower" viewBox="0 0 40 40">
+      <g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round">
+        <path d="M20 3v6M18 28.5L16.5 38M22 28.5L23.5 38M20 9v29" opacity=".78"/>
+        <circle cx="20" cy="18.5" r="9.5"/>
+        <ellipse cx="20" cy="18.5" rx="9.5" ry="3.8"/>
+        <ellipse cx="20" cy="18.5" rx="4.2" ry="9.5"/>
+        <circle cx="20" cy="18.5" r="2.1" fill="currentColor" stroke="none"/>
+      </g>
+    </symbol>
+    <symbol id="ico-pen" viewBox="0 0 24 24">
+      <path d="M4 20l4.8-4.8m-3.2 2C7 11.8 8.3 8.8 13 5.8 16.4 3.6 20.5 3 21 3c-.5 2.9-2.1 6.1-4.4 8.9l-3.8.5 1.6 1.6c-2.2 2.3-4.6 3.6-8.8 4.2Zm2.1-2L17 7" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="ico-qr" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/>
+        <rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/>
+        <rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/>
+        <path d="M14 14h2.5v2.5H14zm4 0h2.5v2.5M14 18.5h2.5v2M18.5 18.5h2v2"/>
+      </g>
+    </symbol>
+    <symbol id="ico-reset" viewBox="0 0 24 24">
+      <path d="M4.5 12a7.5 7.5 0 1 0 2.1-5.2L4.5 9m0-4.5V9H9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="ico-help" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.4"/>
+      <path d="M9.5 9.2a2.6 2.6 0 0 1 5 .8c0 1.7-2.5 2-2.5 3.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="12" cy="17" r=".9" fill="currentColor"/>
+    </symbol>
+    <symbol id="ico-screen" viewBox="0 0 24 24">
+      <path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="ico-cam" viewBox="0 0 24 24">
+      <rect x="3" y="6.5" width="18" height="12.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.35"/>
+      <path d="M8.5 6.5L10 4.5h4l1.5 2" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>
+      <circle cx="12" cy="12.8" r="3.1" fill="none" stroke="currentColor" stroke-width="1.35"/>
+    </symbol>
+    <symbol id="ico-g-rotate" viewBox="0 0 32 32">
+      <g fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M7.5 11.5a9.5 9.5 0 0 1 14-3.8M21.5 4.8v3.6h-3.6"/>
+        <path d="M13 15.5v-4.2a1.3 1.3 0 0 1 2.6 0v3.2m0-4.4a1.3 1.3 0 0 1 2.6 0v4.4m0-3.4a1.3 1.3 0 0 1 2.6 0v3.8m0-2.1a1.2 1.2 0 0 1 2.4 0v4.5c0 4.2-2.6 6.8-6.4 6.8-2.9 0-4.8-1.4-6-3.9l-1.9-3.6a1.3 1.3 0 0 1 2.2-1.3l1.9 2.1"/>
+      </g>
+    </symbol>
+    <symbol id="ico-g-fist" viewBox="0 0 32 32">
+      <g fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M11 16.5v-4a1.4 1.4 0 0 1 2.8 0v3.2m0-4.2a1.4 1.4 0 0 1 2.8 0v4.2m0-3.7a1.4 1.4 0 0 1 2.8 0v3.9m0-2.6a1.3 1.3 0 0 1 2.6 0v5.1c0 4.2-2.5 6.8-6.4 6.8-3.5 0-5.8-2.1-6.2-5.7l-.4-2.8a1.5 1.5 0 0 1 2-1.6"/>
+        <path d="M9 17.2h5.2c1.2 0 2 .9 2 2"/>
+      </g>
+    </symbol>
+    <symbol id="ico-g-open" viewBox="0 0 32 32">
+      <g fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M11.6 15.8V8.5a1.3 1.3 0 0 1 2.6 0v6.8m0-8.6a1.3 1.3 0 0 1 2.6 0v8.6m0-7.7a1.3 1.3 0 0 1 2.6 0v8.1m0-5.6a1.25 1.25 0 0 1 2.5 0v8.4c0 4.5-2.6 7.3-6.5 7.3-3 0-5-1.5-6.2-4.2L7 17.4a1.35 1.35 0 0 1 2.3-1.3l2.3 2.7"/>
+      </g>
+    </symbol>
+  </defs></svg>
+
+  <!-- 顶部导航栏：左品牌 + 右圆形工具栏 -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"><svg><use href="#ico-tower"/></svg></div>
+      <div>
+        <div class="brand-cn">灿若星辰塔</div>
+        <div class="brand-en">ZJU · A UNIVERSE OF STARS</div>
+      </div>
+    </div>
+    <div class="top-right">
+      <div class="tools">
+        <button id="qr-tool" class="icon-btn accent" title="手机扫码输入笔记与照片 (M)" aria-label="手机扫码输入笔记与照片"><svg><use href="#ico-qr"/></svg></button>
+        <button id="write-tool" class="icon-btn" title="本机光迹书写 (W)" aria-label="本机光迹书写"><svg><use href="#ico-pen"/></svg></button>
+        <button id="reset" class="icon-btn" title="回到初始视角 (R)" aria-label="回到初始视角"><svg><use href="#ico-reset"/></svg></button>
+        <button id="help" class="icon-btn" title="查看手势与操作说明" aria-label="查看手势与操作说明"><svg><use href="#ico-help"/></svg></button>
+        <button id="fullscreen" class="icon-btn" title="切换全屏" aria-label="切换全屏"><svg><use href="#ico-screen"/></svg></button>
+      </div>
+      <span class="edition" aria-hidden="true"></span>
+    </div>
+  </header>
+
+  <!-- 左上角引言与书写入口 -->
+  <section class="intro" id="intro">
+    <div class="eyebrow">THE BEGINNING · ZHEJIANG UNIVERSITY</div>
+    <h1>落笔成星</h1>
+    <p>送你一座，只为你亮起的灿若星辰塔。<br>伸出手绽放星辰，落笔将记忆融入恒星！</p>
+    <div class="intro-actions">
+      <button id="qr-btn" class="cta-write"><svg><use href="#ico-qr"/></svg><span>手机扫码留念</span></button>
+      <button id="write-btn" class="cta-ghost"><svg><use href="#ico-pen"/></svg><span>本机书写</span></button>
+      <button id="demo-btn" class="cta-ghost">演示</button>
+    </div>
+  </section>
+
+  <!-- 左侧竖向坐标铭文 -->
+  <aside class="coord" aria-hidden="true">
+    <div class="coord-line"></div>
+    <div class="coord-text">
+      <div>CANRUO XINGCHEN</div>
+      <div>162 GEODESIC STARS</div>
+      <div class="coord-strong" id="lit-counter">8 NOTES ILLUMINATED</div>
+      <div>ZJU · FOREVER BRIGHT</div>
+    </div>
+  </aside>
+
+  <!-- 塔体指向标注 -->
+  <div class="tower-tag" id="tower-tag" aria-hidden="true">
+    <span class="tag-line"></span>
+    <div>
+      <div class="tag-title" id="tag-title">CANRUO XINGCHEN TOWER</div>
+      <div class="tag-sub" id="tag-sub">CLICK BRIGHT STAR TO RECALL NOTE</div>
+    </div>
+  </div>
+
+  <!-- 右侧距离与绽放遥测 -->
+  <aside class="telemetry" aria-label="视角距离与状态">
+    <div class="tele-label">DISTANCE</div>
+    <div class="tele-value"><span id="dist-num">9.6</span><small>AU</small></div>
+    <div class="meter"><i id="dist-meter"></i></div>
+    <div class="tele-sub" id="tele-state">TOWER FULL VIEW</div>
+    <div class="tele-sub muted" id="tele-sub">CANRUO XINGCHEN</div>
+    <div class="view-pills">
+      <button id="preset-far" class="pill active" title="远观灿若星辰塔全貌">远观全貌</button>
+      <button id="preset-bloom" class="pill" title="拉近进入星辰绽放全息视角">星辰绽放</button>
+    </div>
+  </aside>
+
+  <!-- 左下角手势传感器卡片 -->
+  <section class="camera-wrap" aria-label="手势识别传感器">
+    <div class="camera-card" id="camera-card">
+      <div class="cam-head">
+        <span class="cam-title"><i class="live-dot" id="live-dot"></i>GESTURE SENSOR</span>
+        <span class="cam-id">01</span>
+      </div>
+      <div class="cam-viewport">
+        <video id="camera" playsinline muted></video>
+        <canvas id="skeleton" width="430" height="276"></canvas>
+        <div class="camera-overlay" id="cam-overlay">
+          <svg><use href="#ico-cam"/></svg>
+          <span id="cam-overlay-text">摄像头未连接</span>
+        </div>
+      </div>
+      <div class="cam-foot">
+        <span id="cam-foot-cn">尚未连接</span>
+        <span id="cam-foot-en">STANDBY</span>
+      </div>
+    </div>
+    <div class="privacy">画面仅在你的设备上处理，不上传、不保存</div>
+  </section>
+
+  <!-- 底部中央手势指引 -->
+  <section class="guide" id="guide" aria-label="手势操作引导">
+    <div class="corner">✦ EVERY STROKE, A BRIGHTER STAR</div>
+    <div class="guide-head"><i></i><span>用手，触碰这座星辰塔</span><i></i></div>
+    <div class="gestures">
+      <div class="gesture" id="g-rotate">
+        <svg><use href="#ico-g-rotate"/></svg>
+        <div><b>转动手掌</b><span>顺逆旋转 · 环顾星辰塔</span></div>
+      </div>
+      <div class="gesture" id="g-fist">
+        <svg><use href="#ico-g-fist"/></svg>
+        <div><b>握拳，向后收</b><span>先慢后快 · 远观全貌</span></div>
+      </div>
+      <div class="gesture" id="g-open">
+        <svg><use href="#ico-g-open"/></svg>
+        <div><b>张开，向前推</b><span>先快后慢 · 星辰绽放</span></div>
+      </div>
+    </div>
+    <div class="fallback-hint" id="fallback-hint">也可鼠标拖动旋转 · 滚轮缩放绽放 · 点击高亮恒星查看笔记 · W 书写 · R 复位</div>
+  </section>
+
+  <!-- 右下角摄像头连接按钮 -->
+  <section class="connection">
+    <div id="status">点击开启手势探索 · 可随时使用鼠标或触屏</div>
+    <button id="camera-toggle" class="cam-btn">开启手势探索</button>
+    <div class="made">ZJU · MADE OF STARDUST &amp; MEMORY</div>
+  </section>
+
+  <!-- 书写笔记模式面板 -->
+  <section class="write-panel" id="write-panel" hidden aria-label="手写笔记面板">
+    <div class="write-top">
+      <div class="write-badge"><i></i>光迹书写 · 笔迹将永久融入灿若星辰塔的一颗恒星</div>
+      <div class="write-tip" id="write-tip">在夜空中央按住鼠标或触屏自由书写签名与寄语</div>
+    </div>
+    <div class="write-bottom">
+      <input id="note-caption" type="text" maxlength="48" placeholder="可选：附上一句文字寄语（留空则仅保存手写笔迹）" autocomplete="off">
+      <div class="write-btns">
+        <button id="write-save" class="cta-write">融入恒星 <kbd>Space</kbd></button>
+        <button id="desktop-photo-btn" class="cta-ghost">附带照片</button>
+        <button id="write-clear" class="cta-ghost">重写 <kbd>R</kbd></button>
+        <button id="write-cancel" class="cta-ghost">返回 <kbd>Esc</kbd></button>
+      </div>
+      <input id="desktop-photo-input" type="file" accept="image/*" hidden>
+    </div>
+  </section>
+
+  <!-- 恒星记忆回放浮层 -->
+  <section class="memory-modal" id="memory-modal" hidden aria-live="polite">
+    <div class="memory-card">
+      <div class="memory-head">
+        <div>
+          <div class="memory-kicker" id="memory-kicker">STAR NODE #001 · ILLUMINATED</div>
+          <h2 id="memory-title">灿若星辰 · 恒星记忆</h2>
+        </div>
+        <button id="memory-close" class="icon-btn" aria-label="关闭记忆卡片">✕</button>
+      </div>
+      <div class="memory-body" id="memory-body">
+        <div class="memory-ink-box" id="memory-ink-box">
+          <canvas id="memory-canvas" width="520" height="280"></canvas>
+        </div>
+        <div class="memory-side">
+          <div class="memory-photo" id="memory-photo-wrap">
+            <img id="memory-photo" src="assets/campus.webp" alt="浙大夜色校园记忆">
+          </div>
+          <div class="memory-author" id="memory-author" hidden></div>
+          <p class="memory-caption" id="memory-caption"></p>
+          <div class="memory-meta" id="memory-meta"></div>
+        </div>
+      </div>
+      <p class="memory-motto">从此，你将与历史上众多灿若星辰的名字一起，共享“浙大人”这个无上荣光的称号！</p>
+    </div>
+  </section>
+
+  <!-- 顶部提示 Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- 悬浮亮星名称提示 -->
+  <div class="star-tooltip" id="star-tooltip" hidden></div>
+
+  <!-- 手机端扫码输入弹窗 -->
+  <dialog id="qr-dialog" class="qr-dialog">
+    <div class="dialog-head">
+      <div class="eyebrow">MOBILE STARLIGHT BRIDGE</div>
+      <h2>手机扫码 · 写下笔记与照片</h2>
+    </div>
+    <p class="qr-desc">请让手机与本机连接同一 Wi-Fi，扫码即可在手机端手写光迹笔记、输入寄语并拍照或从相册上传照片，实时融入灿若星辰塔的一颗恒星。</p>
+    <div class="qr-stage">
+      <div class="qr-box" id="qr-box">
+        <img id="qr-img" alt="手机端输入二维码" hidden>
+        <div class="qr-loading" id="qr-loading">正在生成局域网二维码…</div>
+      </div>
+      <div class="qr-info">
+        <div class="qr-live" id="qr-live"><i></i><span id="qr-live-text">等待手机扫码连接…</span></div>
+        <a id="qr-url" class="qr-url" target="_blank" rel="noopener" hidden></a>
+        <div class="qr-ips" id="qr-ips" hidden></div>
+        <p class="qr-tip" id="qr-tip">手机端提交后，本弹窗将自动关闭并播放星光融入动画。</p>
+      </div>
+    </div>
+    <div class="dialog-foot qr-foot">
+      <button id="qr-fallback-write" class="cta-ghost">改用本机直接书写</button>
+      <div class="qr-foot-right">
+        <button id="qr-tunnel" class="cta-ghost" title="校园网隔离或手机使用5G流量时开启公网HTTPS扫码链接">5G跨网链接</button>
+        <button id="qr-refresh" class="cta-ghost">刷新二维码</button>
+        <button id="qr-close" class="cta-write">关闭</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 手势与操作帮助弹窗 -->
+  <dialog id="help-dialog">
+    <div class="dialog-head">
+      <div class="eyebrow">GESTURE &amp; NOTE GUIDE</div>
+      <h2>把星辰，交到你手里。</h2>
+    </div>
+    <div class="dialog-grid">
+      <div><b>转动手掌</b><p>面对摄像头轻转手腕，360° 环顾浙大灿若星辰塔与全息星阵。</p></div>
+      <div><b>握拳，向后收</b><p>握拳短暂停顿后向身体方向轻收，先慢后快拉远，呈现灿若星辰塔全貌。</p></div>
+      <div><b>张开，向前推</b><p>五指张开停顿后朝屏幕轻推，先快后慢拉近，触发全息星辰绽放效果。</p></div>
+      <div><b>手机扫码写笔记与传照片</b><p>点击「手机扫码留念」或按 M，手机扫码即可输入手写光迹、文字寄语并拍照/传图，提交后实时融入塔身恒星使其永久更亮；点击亮星可重温。</p></div>
+    </div>
+    <p class="dialog-note">提示：运行 node server.cjs 启动本地服务即可开启手机扫码联动与摄像头手势识别；摄像头画面仅在本地处理。也可全程用鼠标拖动、滚轮缩放或按 W 本机直接书写。</p>
+    <div class="dialog-foot">
+      <button id="close-help" class="cta-write">开始探索</button>
+    </div>
+  </dialog>
+</main>
+<script defer src="gesture.js"></script>
+<script defer src="wall.js"></script>
+</body>
+</html>
