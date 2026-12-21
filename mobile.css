@@ -1,0 +1,166 @@
+@font-face{font-family:NightSong;src:url(/assets/song.woff) format("woff");font-display:swap}
+:root{
+  --bg:#07090d;
+  --card:rgba(14,18,26,.82);
+  --ink:#f0eae0;
+  --muted:#9598a4;
+  --dim:#6c717e;
+  --line:rgba(224,225,238,.14);
+  --orange:#ff9a50;
+  --gold:#ffd699;
+  --holo:#7ad7ff;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);color-scheme:dark}
+body{
+  font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.cosmos-bg{
+  position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(ellipse 90% 42% at 50% -6%,rgba(255,154,80,.15),transparent 65%),
+    radial-gradient(ellipse 70% 40% at 85% 95%,rgba(122,215,255,.08),transparent 60%),
+    radial-gradient(circle at 20% 35%,rgba(255,214,153,.05),transparent 45%),
+    #07090d;
+}
+.shell{
+  width:min(540px,100%);margin:0 auto;
+  padding:calc(16px + env(safe-area-inset-top)) 16px 28px;
+}
+.m-header{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding-bottom:14px;border-bottom:1px solid var(--line);
+}
+.m-brand{display:flex;align-items:center;gap:10px}
+.m-logo{width:34px;height:34px;color:var(--orange);filter:drop-shadow(0 0 8px rgba(255,154,80,.35))}
+.m-brand-cn{font-size:15px;letter-spacing:3px;color:var(--ink)}
+.m-brand-en{margin-top:2px;font:8px/1 Consolas,monospace;letter-spacing:1.3px;color:var(--dim);white-space:nowrap}
+.conn-pill{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:20px;
+  border:1px solid rgba(255,173,103,.32);background:rgba(210,145,82,.12);
+  font-size:11px;letter-spacing:.6px;color:#eed7ba;white-space:nowrap;
+}
+.conn-pill i{width:6px;height:6px;border-radius:50%;background:var(--orange);box-shadow:0 0 8px var(--orange)}
+.conn-pill.offline{border-color:rgba(255,110,110,.35);background:rgba(160,50,50,.18);color:#f3b6b6}
+.conn-pill.offline i{background:#ff6b6b;box-shadow:0 0 8px #ff6b6b}
+
+.hero-note{margin:18px 0 16px}
+.eyebrow{font:9.5px/1.3 Consolas,monospace;letter-spacing:2.4px;color:var(--orange)}
+.hero-note h1{
+  margin:8px 0 6px;font-family:NightSong,"Noto Serif CJK SC",SimSun,serif;
+  font-size:23px;font-weight:400;letter-spacing:2.4px;color:var(--ink);
+}
+.hero-note p{margin:0;font-size:12.5px;line-height:1.7;color:var(--muted)}
+
+.card{
+  margin-bottom:14px;padding:14px;border-radius:12px;
+  border:1px solid var(--line);background:var(--card);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+}
+.card-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;
+}
+.card-label{font-size:13px;letter-spacing:1px;color:#e4dacd;display:flex;align-items:center;gap:7px}
+.card-label i{
+  font:10px/1 Consolas,monospace;font-style:normal;color:var(--orange);
+  padding:2px 5px;border-radius:4px;border:1px solid rgba(255,154,80,.35);background:rgba(255,154,80,.1);
+}
+.char-count,.photo-hint{font:10.5px/1 Consolas,monospace;color:var(--dim)}
+
+.pad-tools{display:flex;gap:6px}
+.mini-btn{
+  padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:rgba(255,255,255,.04);
+  color:#c2c5ce;font-size:11.5px;cursor:pointer;
+}
+.mini-btn:disabled{opacity:.38;cursor:not-allowed}
+.mini-btn.danger{color:#f2a6a6;border-color:rgba(242,120,120,.28)}
+
+.pad-wrap{
+  position:relative;width:100%;aspect-ratio:16/10;border-radius:10px;overflow:hidden;
+  border:1px solid rgba(255,188,124,.22);
+  background:
+    radial-gradient(circle at 50% 45%,rgba(255,176,102,.07),transparent 68%),
+    radial-gradient(rgba(220,228,244,.14) 1px,transparent 1px) 0 0/22px 22px,
+    #080b12;
+}
+#pad{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.pad-placeholder{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:6px;pointer-events:none;color:#787d8b;transition:opacity .25s;
+}
+.pad-placeholder span{font-size:18px;color:rgba(255,180,108,.48)}
+.pad-placeholder p{margin:0;font-size:12.5px;letter-spacing:1px}
+.pad-placeholder.hidden{opacity:0}
+
+.text-input,.text-area{
+  width:100%;border-radius:8px;border:1px solid rgba(224,225,238,.16);
+  background:rgba(7,10,16,.78);color:var(--ink);
+  font:14px/1.55 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  padding:10px 12px;outline:none;transition:border-color .2s,box-shadow .2s;
+}
+.text-input{margin-bottom:10px}
+.text-area{resize:vertical;min-height:78px}
+.text-input:focus,.text-area:focus{
+  border-color:rgba(255,168,94,.6);box-shadow:0 0 0 2px rgba(255,154,80,.14);
+}
+.text-input::placeholder,.text-area::placeholder{color:#666b78}
+
+.photo-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.photo-btn{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  padding:16px 10px;border-radius:10px;border:1px dashed rgba(255,180,115,.32);
+  background:rgba(255,164,92,.06);color:#e7d5bc;font-size:13px;letter-spacing:1px;cursor:pointer;
+}
+.photo-btn svg{width:24px;height:24px;color:var(--orange)}
+.photo-btn:active{background:rgba(255,164,92,.16)}
+.photo-preview{border-radius:10px;overflow:hidden;border:1px solid rgba(255,188,124,.28);background:#090d15}
+.photo-preview[hidden]{display:none}
+.photo-preview img{width:100%;max-height:240px;object-fit:cover;display:block}
+.preview-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:9px 12px;font-size:12px;color:#c7bfb3;
+}
+.preview-bar > div{display:flex;gap:6px}
+
+.form-feedback{
+  min-height:20px;margin:6px 2px 10px;text-align:center;font-size:12.5px;color:#f5b783;letter-spacing:.6px;
+}
+.submit-bar{margin-top:6px}
+.submit-btn{
+  width:100%;height:48px;border:1px solid rgba(255,173,100,.6);border-radius:10px;
+  background:linear-gradient(135deg,rgba(232,146,72,.38),rgba(196,120,58,.24));
+  color:#fff2de;font-size:15px;letter-spacing:2px;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:0 8px 30px rgba(0,0,0,.45),0 0 22px rgba(255,154,80,.22);
+}
+.submit-btn:disabled{opacity:.55;cursor:not-allowed}
+.submit-btn .spark{color:var(--gold)}
+
+.success-view{
+  margin-top:16px;padding:22px 18px;border-radius:14px;text-align:center;
+  border:1px solid rgba(255,180,115,.3);background:var(--card);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+}
+.success-view[hidden]{display:none}
+.success-star{
+  font-size:36px;line-height:1;color:var(--gold);margin-bottom:8px;
+  text-shadow:0 0 28px rgba(255,168,90,.85);
+}
+.success-view h2{
+  margin:8px 0 6px;font-family:NightSong,"Noto Serif CJK SC",SimSun,serif;
+  font-size:21px;font-weight:400;letter-spacing:2px;
+}
+.success-sub{margin:0 0 14px;font-size:12.5px;line-height:1.7;color:var(--muted)}
+.success-preview{
+  margin:0 0 14px;padding:10px;border-radius:10px;border:1px solid var(--line);background:rgba(7,10,16,.7);
+}
+.success-preview img{width:100%;max-height:165px;object-fit:cover;border-radius:8px;margin-bottom:8px}
+.success-preview p{margin:0;font-size:13px;line-height:1.65;color:#ece1d1}
+.success-motto{
+  margin:0 0 16px;font-family:NightSong,"Noto Serif CJK SC",SimSun,serif;
+  font-size:13.5px;line-height:1.75;color:#cdbc9f;letter-spacing:1.1px;
+}

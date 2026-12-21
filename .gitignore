@@ -1,0 +1,12 @@
+# IDE & editor config
+.idea/
+.codex/
+.vscode/
+
+# Runtime data & local databases
+data/
+*.sqlite3
+
+# OS files
+.DS_Store
+Thumbs.db
